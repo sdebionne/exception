@@ -11,6 +11,7 @@
 #include <boost/exception/to_string_stub.hpp>
 #include <boost/exception/detail/error_info_impl.hpp>
 #include <boost/exception/detail/shared_ptr.hpp>
+#include <boost/json/value.hpp>
 #include <map>
 
 #ifndef BOOST_EXCEPTION_ENABLE_WARNINGS
@@ -38,6 +39,16 @@ boost
 
     template <class Tag,class T>
     inline
+    json::value
+    error_info_value( error_info<Tag,T> const & x)
+        {
+        json::value res;
+        json::value_from(x.value(), res);
+        return res;
+        }
+
+    template <class Tag,class T>
+    inline
     std::string
     to_string( error_info<Tag,T> const & x )
         {
@@ -51,6 +62,15 @@ boost
     name_value_string() const
         {
         return to_string_stub(*this);
+        }
+
+    template <class Tag,class T>
+    inline
+    void
+    error_info<Tag,T>::
+    diagnostic_information( exception_detail::error_info_visitor & v ) const
+        {
+        return v(error_info_name(*this), error_info_value(*this));
         }
 
     namespace
@@ -106,6 +126,16 @@ boost
                     tmp.str().swap(diagnostic_info_str_);
                     }
                 return diagnostic_info_str_.c_str();
+                }
+
+            void
+            diagnostic_information( error_info_visitor & v ) const
+                {
+                for( error_info_map::const_iterator i=info_.begin(),end=info_.end(); i!=end; ++i )
+                    {
+                    error_info_base const & x = *i->second;
+                    x.diagnostic_information(v);
+                    }
                 }
 
             private:

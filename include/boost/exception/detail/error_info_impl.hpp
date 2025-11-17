@@ -31,6 +31,8 @@ boost
     namespace
     exception_detail
         {
+        class error_info_visitor;
+
         class
         error_info_base
             {
@@ -38,6 +40,7 @@ boost
 
             virtual std::string name_value_string() const = 0;
             virtual error_info_base * clone() const = 0;
+            virtual void diagnostic_information( error_info_visitor & ) const = 0;
 
             virtual
             ~error_info_base() BOOST_NOEXCEPT_OR_NOTHROW
@@ -97,6 +100,7 @@ boost
         error_info & operator=( error_info && x );
 #endif
         std::string name_value_string() const;
+        void diagnostic_information( exception_detail::error_info_visitor & v ) const;
         value_type v_;
         };
     }

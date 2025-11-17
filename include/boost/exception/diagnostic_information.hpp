@@ -40,6 +40,7 @@ boost
     exception_detail
         {
         std::string diagnostic_information_impl( boost::exception const *, std::exception const *, bool, bool );
+        void diagnostic_information_impl( boost::exception const *, std::exception const *, bool, error_info_visitor& v );
         }
 
     inline
@@ -118,6 +119,26 @@ boost
             }
 
         inline
+        void
+        get_diagnostic_information( exception const & x, exception_detail::error_info_visitor& v )
+            {
+#ifndef BOOST_NO_EXCEPTIONS
+            try
+                {
+#endif
+                error_info_container * c=x.data_.get();
+                if( !c )
+                    x.data_.adopt(c=new exception_detail::error_info_container_impl);
+                c->diagnostic_information(v);
+#ifndef BOOST_NO_EXCEPTIONS
+                }
+            catch(...)
+                {
+                }
+#endif
+            }
+
+        inline
         std::string
         diagnostic_information_impl( boost::exception const * be, std::exception const * se, bool with_what, bool verbose )
             {
@@ -173,6 +194,51 @@ boost
                         return std::string(s);
             return tmp.str();
             }
+
+        inline
+        void
+        diagnostic_information_impl( boost::exception const * be, std::exception const * se, exception_detail::error_info_visitor & v )
+            {
+            if( !be && !se )
+                return;
+#ifndef BOOST_NO_RTTI
+            if( !be )
+                be=dynamic_cast<boost::exception const *>(se);
+            if( !se )
+                se=dynamic_cast<std::exception const *>(be);
+#endif
+            char const * wh=0;
+            if( se )
+                {
+                wh=se->what();
+                if( be && exception_detail::get_diagnostic_information(*be,0)==wh )
+                    {
+                    v("what", wh);
+                    return;
+                    }
+                }
+            if( be )
+                {
+                char const * const * f=get_error_info<throw_file>(*be);
+                int const * l=get_error_info<throw_line>(*be);
+                char const * const * fn=get_error_info<throw_function>(*be);
+
+                if( f )
+                    v("file", *f);
+                if( l )
+                    v("line", *l);
+                if( f )
+                    v("function", *fn);
+                }
+#ifndef BOOST_NO_RTTI
+            v("type",
+                core::demangle((be?(BOOST_EXCEPTION_DYNAMIC_TYPEID(*be)):(BOOST_EXCEPTION_DYNAMIC_TYPEID(*se))).type_->name()).c_str());
+#endif
+            if( se )
+                v("what", (wh ? wh : "(null)"));
+            if( be )
+                exception_detail::get_diagnostic_information(*be,v);
+            }
         }
 
     template <class T>
@@ -180,6 +246,13 @@ boost
     diagnostic_information( T const & e, bool verbose=true )
         {
         return exception_detail::diagnostic_information_impl(exception_detail::get_boost_exception(&e),exception_detail::get_std_exception(&e),true,verbose);
+        }
+    
+    template <class T>
+    void
+    diagnostic_information( T const & e, exception_detail::error_info_visitor & v )
+        {
+        return exception_detail::diagnostic_information_impl(exception_detail::get_boost_exception(&e),exception_detail::get_std_exception(&e),v);
         }
 
     inline

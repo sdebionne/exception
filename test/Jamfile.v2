@@ -35,6 +35,7 @@ run error_info_lv_const_test.cpp : : : <exception-handling>on ;
 run error_info_rv_test.cpp : : : <exception-handling>on ;
 run error_info_rv_const_test.cpp : : : <exception-handling>on ;
 run diagnostic_information_test.cpp : : : <exception-handling>on ;
+run diagnostic_information_visitor_test.cpp /boost//json : : : <exception-handling>on ;
 run refcount_ptr_test.cpp ;
 run current_exception_cast_test.cpp : : : <exception-handling>on ;
 run no_exceptions_test.cpp : : : <exception-handling>off ;
